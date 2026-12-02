@@ -814,3 +814,14 @@ export function trimClosed(st, list, now) {
     }
   }
 }
+
+// ruční výjimka: náhradník platí už od dřívějšího času (seed/manual.json → subSince); doplnění zápasů pak udělá subCatchUp
+export function applySubSince(st, list) {
+  for (const f of list || []) {
+    const inj = st.injuries.find((i) => i.active && i.owner === f.owner && (i.player?.name || "").includes(f.base));
+    const slot = inj && st.rosters[f.owner]?.slots?.find((x) => x.key === inj.slot);
+    if (!slot?.sub || !slot.sub.name.includes(f.sub) || slot.sub.since <= f.since) continue;
+    slot.sub.since = f.since; mark(st, `rosters/${f.owner}`);
+    st.log.push({ info: `${f.sub} (${f.owner}) platí jako náhradník už od ${f.since}.` });
+  }
+}

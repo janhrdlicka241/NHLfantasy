@@ -112,5 +112,13 @@
    "owner": "Myšák",
    "base": "Barkov"
   }
+ ],
+ "subSince": [
+  {
+   "owner": "Myšák",
+   "base": "Chychrun",
+   "sub": "Hughes",
+   "since": "2026-12-02T00:00:00Z"
+  }
  ]
 }

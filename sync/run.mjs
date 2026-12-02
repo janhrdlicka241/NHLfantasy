@@ -113,6 +113,7 @@ async function sync(fs) {
   }
   if (retroGames.length) console.log(`Zpětně přepočteno zápasů: ${retroGames.length}`);
   L.addSubEntries(st, manual.subListAdd, seasonList);
+  L.applySubSince(st, manual.subSince);
   // v1.38: doplnit zápasy náhradníků, které zablokovalo staré pravidlo banky (jen dosud odehrané, ne ty, které se zpracují teď)
   const newIds = new Set(games.map((g) => g.id));
   for (const c of L.subCatchUp(st, seasonList.filter((g) => !newIds.has(g.id)))) {
