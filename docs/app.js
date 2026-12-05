@@ -18,10 +18,17 @@ const TABS = ["tabulka", "den", "news", "bobovka", "tymy", "zraneni", "nhl", "vy
 const h = (location.hash || "").slice(1); if (TABS.includes(h)) U.tab = h;
 
 // --- živá data ---
-const one = (path, key) => onSnapshot(doc(db, path), (d) => { S[key] = d.exists() ? norm(d.data()) : null; render(); }, err);
+const loaded = new Set(), T0 = Date.now();
+const one = (path, key) => onSnapshot(doc(db, path), (d) => { S[key] = d.exists() ? norm(d.data()) : null; loaded.add(key); if (key === "league") S.err = null; render(); }, err);
 const map = (col, key) => onSnapshot(collection(db, col), (q) => { S[key] = Object.fromEntries(q.docs.map((d) => [d.id, norm(d.data())])); render(); }, err);
 const list = (qq, key) => onSnapshot(qq, (q) => { S[key] = q.docs.map((d) => ({ ...norm(d.data()), id: d.id })); render(); }, err);
-function err(e) { console.error(e); document.getElementById("view").innerHTML = `<div class="panel empty">Nepodařilo se načíst data (${V.esc(e.code || e.message)}). Zkontroluj firebase-config.js a pravidla Firestore.</div>`; }
+function err(e) { console.error(e); S.err = e.code || e.message || "neznámá chyba"; render(); }
+// když se data dlouho nenačítají (typicky po probuzení telefonu), zkusíme jednou automaticky obnovit stránku
+setInterval(() => { if (!S.league && document.visibilityState === "visible" && Date.now() - T0 > 12e3) {
+  let n = 0; try { n = +sessionStorage.getItem("fnhl-reload") || 0; } catch {}
+  if (n < 1) { try { sessionStorage.setItem("fnhl-reload", String(n + 1)); } catch {} location.reload(); }
+  else render(); } }, 4e3);
+setTimeout(() => { if (S.league) try { sessionStorage.removeItem("fnhl-reload"); } catch {} }, 20e3);
 one("config/league", "league"); one("public/pool", "pool"); one("public/upcoming", "upcoming"); one("public/results", "results"); one("meta/state", "meta"); one("public/standings", "standings"); one("public/form", "form"); one("public/lineups", "lineups"); one("bobovka/state", "bob"); one("public/news", "news"); map("bobovkaPaid", "bpaid");
 list(query(collection(db, "tips"), where("start", ">=", new Date(Date.now() - 4 * 864e5).toISOString())), "tips");
 map("rosters", "rosters"); map("rosterPicks", "rosterPicks"); map("months", "months");
@@ -59,7 +66,11 @@ function draw() {
   // zachovat fokus ve vyhledávání
   const f = document.activeElement, fid = f?.id, pos = f?.selectionStart;
   const view = { tabulka: V.vTabulka, den: V.vDen, news: V.vNews, bobovka: V.vBobovka, tymy: V.vTymy, zraneni: V.vZraneni, nhl: V.vNhl, vyuctovani: V.vVyuct }[U.tab];
-  document.getElementById("view").innerHTML = S.league ? view(S, U) : `<div class="panel empty">Liga ještě není založená – spusť na GitHubu workflow „NHL data“ v režimu seed.</div>`;
+  const again = `<div style="margin-top:12px"><button class="btn pri" onclick="location.reload()">Obnovit</button></div>`;
+  document.getElementById("view").innerHTML = S.league ? view(S, U)
+    : S.err ? `<div class="panel empty">Data se nepodařilo načíst (${V.esc(S.err)}). Zkus to za chvíli znovu.${again}</div>`
+    : !loaded.has("league") ? `<div class="panel empty">Načítám data…${Date.now() - T0 > 8e3 ? `<div class="tname" style="margin-top:8px">Trvá to nějak dlouho – zkus stránku obnovit.</div>${again}` : ""}</div>`
+    : `<div class="panel empty">Liga ještě není založená – spusť na GitHubu workflow „NHL data“ v režimu seed.</div>`;
   if (fid) { const n = document.getElementById(fid); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch {} } }
   document.getElementById("pcardOv").innerHTML = U.card ? V.vCard(S, U.card) : "";
   document.getElementById("upd").textContent = S.meta?.lastRun ? `Data z NHL aktualizována ${new Date(S.meta.lastRun).toLocaleString("cs-CZ")}` : "";
