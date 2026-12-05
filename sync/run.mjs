@@ -260,6 +260,12 @@ async function sync(fs) {
     ...(bob ? { "bobovka/state": { ...bob, updated: now } } : {}),
     "public/form": { v: 1, p: form.p, games: form.games, inj: (espn || []).map((x) => `${x.name}|${x.status}`), updated: now },
   };
+  for (const g of seasonList.filter((g) => [g.away, g.home].includes("STL") && g.date >= "2026-12-03")) {
+    const b = await nhl.boxscore(g.id); const l = await nhl.landing(g.id); const p = L.parseGame(b, l);
+    const gl = ["awayTeam", "homeTeam"].flatMap((s) => (b.playerByGameStats?.[s]?.goalies || []).map((x) => `${s}:${x.name?.default} toi=${x.toi} ga=${x.goalsAgainst} start=${x.starter}`));
+    console.log(`STL ${g.date} ${g.away}-${g.home} ${g.as}:${g.hs} last=${g.last} done=${!!st.meta?.doneGames?.[g.id]} so=${JSON.stringify([...p.so])} goalies=${JSON.stringify(gl)}`);
+  }
+  console.log("HRDLA DEC", JSON.stringify(Object.values(st.months["2026-12"]?.owners?.["Hrdla"]?.players || {}).map((p) => p.name + ":" + p.pts)));
   if (DRY) { console.log("DRY – neukládám.", [...st.dirty], st.feed); return; }
   console.log(`Zápisů: ${await save(fs, st, extra)}`);
 }
