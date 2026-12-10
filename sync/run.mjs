@@ -82,7 +82,10 @@ async function sync(fs) {
   const seasonFrom = RETRO.fromDate; // vzájemné zápasy a série týmů za celou sezónu
   if (seasonFrom < scanFrom) scanFrom = seasonFrom;
   const games = [], retroGames = [], upcoming = [], finals = [], byDate = {}, formGames = [], seasonList = [];
-  for (let d = scanFrom; d <= winTo;) {
+  // zbývající zápasy týmů do konce měsíce (pro odhad bodů v Tabulce)
+  const monthEnd = (() => { const [y, m] = today.split("-").map(Number); return new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10); })();
+  const scanTo = monthEnd > winTo ? monthEnd : winTo, leftM = {};
+  for (let d = scanFrom; d <= scanTo;) {
     const week = await nhl.scheduleWeek(d);
     if (!week.length) break;
     for (const day of week) for (const g of day.games) {
@@ -93,6 +96,7 @@ async function sync(fs) {
         else if (needOld && day.date >= RETRO.fromDate) retroGames.push(g);
         if (day.date >= winFrom && !finals.some((x) => x.id === g.id)) finals.push(g);
       }
+      if (day.date >= today && day.date <= monthEnd && !nhl.isFinal(g)) for (const t of [g.away, g.home]) leftM[t] = (leftM[t] || 0) + 1;
       if (day.date >= today && day.date <= winTo && !nhl.isFinal(g) && !upcoming.some((x) => x.id === g.id)) upcoming.push(g);
       if (day.date >= formFrom && day.date <= today && nhl.isFinal(g) && !formGames.some((x) => x.id === g.id)) formGames.push(g);
       if (day.date <= today && nhl.isFinal(g) && !seasonList.some((x) => x.id === g.id)) seasonList.push(g);
@@ -101,6 +105,7 @@ async function sync(fs) {
     if (next <= d) break;
     d = next;
   }
+  console.log(`Zbývající zápasy do ${monthEnd}:`, JSON.stringify(leftM));
   retroGames.sort((a, b) => a.start.localeCompare(b.start));
   const cache = new Map(); // id zápasu -> [boxscore, landing]
   for (const g of retroGames) {
@@ -255,7 +260,7 @@ async function sync(fs) {
     "public/upcoming": { games: upcoming.sort((a, b) => a.start.localeCompare(b.start)), updated: now },
     "public/results": { days, updated: now },
     ...(news ? { "public/news": { items: news, updated: now } } : {}),
-    "public/standings": { teams: table, form: L.teamForm(formGames), games: L.seasonGames(seasonList), ts, updated: now },
+    "public/standings": { teams: table, form: L.teamForm(formGames), games: L.seasonGames(seasonList), ts, leftM: { m: today.slice(0, 7), t: leftM }, updated: now },
     "public/lineups": { g: lu.g, last: lastG, updated: now },
     ...(bob ? { "bobovka/state": { ...bob, updated: now } } : {}),
     "public/form": { v: 1, p: form.p, games: form.games, inj: (espn || []).map((x) => `${x.name}|${x.status}`), updated: now },

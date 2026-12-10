@@ -1,0 +1,270 @@
+{
+ "updated": "2026-12-10",
+ "note": "Ručně z PuckPedia/NHL.com/TSN; cap hit v mil. USD, 'to' = rok konce poslední sezóny smlouvy.",
+ "players": {
+  "8485366": {
+   "n": "Matthew Schaefer",
+   "cap": 0.975,
+   "to": 2028,
+   "st": "RFA"
+  },
+  "8484801": {
+   "n": "Macklin Celebrini",
+   "cap": 0.975,
+   "to": 2027,
+   "st": "UFA",
+   "ext": {
+    "cap": 18.8,
+    "to": 2032
+   }
+  },
+  "8478398": {
+   "n": "Kyle Connor",
+   "cap": 12,
+   "to": 2034,
+   "st": "UFA"
+  },
+  "8478420": {
+   "n": "Mikko Rantanen",
+   "cap": 12,
+   "to": 2033,
+   "st": "UFA"
+  },
+  "8479979": {
+   "n": "Jake Oettinger",
+   "cap": 8.25,
+   "to": 2033,
+   "st": "UFA"
+  },
+  "8480800": {
+   "n": "Quinn Hughes",
+   "cap": 7.85,
+   "to": 2027,
+   "st": "UFA"
+  },
+  "8480039": {
+   "n": "Martin Necas",
+   "cap": 11.5,
+   "to": 2034,
+   "st": "UFA"
+  },
+  "8478864": {
+   "n": "Kirill Kaprizov",
+   "cap": 17,
+   "to": 2034,
+   "st": "UFA"
+  },
+  "8477404": {
+   "n": "Jake Guentzel",
+   "cap": 9,
+   "to": 2031,
+   "st": "UFA"
+  },
+  "8478009": {
+   "n": "Ilya Sorokin",
+   "cap": 8.25,
+   "to": 2032,
+   "st": "UFA"
+  },
+  "8478460": {
+   "n": "Zach Werenski",
+   "cap": 9.583,
+   "to": 2028,
+   "st": "UFA"
+  },
+  "8477934": {
+   "n": "Leon Draisaitl",
+   "cap": 14,
+   "to": 2033,
+   "st": "UFA"
+  },
+  "8479318": {
+   "n": "Auston Matthews",
+   "cap": 13.25,
+   "to": 2028,
+   "st": "UFA"
+  },
+  "8482740": {
+   "n": "Wyatt Johnston",
+   "cap": 8.4,
+   "to": 2030,
+   "st": "UFA"
+  },
+  "8475683": {
+   "n": "Sergei Bobrovsky",
+   "cap": 7,
+   "to": 2029,
+   "st": "UFA"
+  },
+  "8480069": {
+   "n": "Cale Makar",
+   "cap": 9,
+   "to": 2027,
+   "st": "UFA",
+   "ext": {
+    "cap": 20.4,
+    "to": 2035
+   }
+  },
+  "8477492": {
+   "n": "Nathan MacKinnon",
+   "cap": 12.6,
+   "to": 2031,
+   "st": "UFA"
+  },
+  "8478427": {
+   "n": "Sebastian Aho",
+   "cap": 9.75,
+   "to": 2032,
+   "st": "UFA"
+  },
+  "8476460": {
+   "n": "Mark Scheifele",
+   "cap": 8.5,
+   "to": 2031,
+   "st": "UFA"
+  },
+  "8481557": {
+   "n": "Matt Boldy",
+   "cap": 7,
+   "to": 2030,
+   "st": "UFA"
+  },
+  "8480981": {
+   "n": "Joel Hofer",
+   "cap": 3.4,
+   "to": 2027,
+   "st": "RFA"
+  },
+  "8479345": {
+   "n": "Jakob Chychrun",
+   "cap": 9,
+   "to": 2033,
+   "st": "UFA"
+  },
+  "8482684": {
+   "n": "Luke Hughes",
+   "cap": 9,
+   "to": 2032,
+   "st": "UFA"
+  },
+  "8481540": {
+   "n": "Cole Caufield",
+   "cap": 7.85,
+   "to": 2031,
+   "st": "UFA"
+  },
+  "8480027": {
+   "n": "Jason Robertson",
+   "cap": 12,
+   "to": 2027,
+   "st": "UFA"
+  },
+  "8477493": {
+   "n": "Aleksander Barkov",
+   "cap": 10,
+   "to": 2030,
+   "st": "UFA"
+  },
+  "8476883": {
+   "n": "Andrei Vasilevskiy",
+   "cap": 9.5,
+   "to": 2028,
+   "st": "UFA"
+  },
+  "8480839": {
+   "n": "Rasmus Dahlin",
+   "cap": 11,
+   "to": 2032,
+   "st": "UFA"
+  },
+  "8478402": {
+   "n": "Connor McDavid",
+   "cap": 12.5,
+   "to": 2028,
+   "st": "UFA"
+  },
+  "8477956": {
+   "n": "David Pastrnak",
+   "cap": 11.25,
+   "to": 2031,
+   "st": "UFA"
+  },
+  "8477939": {
+   "n": "William Nylander",
+   "cap": 11.5,
+   "to": 2032,
+   "st": "UFA"
+  },
+  "8482487": {
+   "n": "Jakub Dobes",
+   "cap": 0.975,
+   "to": 2027,
+   "st": "RFA",
+   "ext": {
+    "cap": 5.358,
+    "to": 2030
+   }
+  },
+  "8480803": {
+   "n": "Evan Bouchard",
+   "cap": 10.5,
+   "to": 2029,
+   "st": "UFA"
+  },
+  "8476453": {
+   "n": "Nikita Kucherov",
+   "cap": 9.5,
+   "to": 2027,
+   "st": "UFA"
+  },
+  "8481559": {
+   "n": "Jack Hughes",
+   "cap": 8,
+   "to": 2030,
+   "st": "UFA"
+  },
+  "8483445": {
+   "n": "Cutter Gauthier",
+   "cap": 13.5,
+   "to": 2032,
+   "st": "UFA"
+  },
+  "8484144": {
+   "n": "Connor Bedard",
+   "cap": 15,
+   "to": 2031,
+   "st": "UFA"
+  },
+  "8480018": {
+   "n": "Nick Suzuki",
+   "cap": 7.875,
+   "to": 2030,
+   "st": "UFA"
+  },
+  "8479406": {
+   "n": "Filip Gustavsson",
+   "cap": 6.8,
+   "to": 2031,
+   "st": "UFA"
+  },
+  "8480045": {
+   "n": "Ukko-Pekka Luukkonen",
+   "cap": 4.75,
+   "to": 2030,
+   "st": "UFA"
+  },
+  "8479410": {
+   "n": "Mikhail Sergachev",
+   "cap": 8.5,
+   "to": 2031,
+   "st": "UFA"
+  },
+  "8478403": {
+   "n": "Jack Eichel",
+   "cap": 13.5,
+   "to": 2034,
+   "st": "UFA"
+  }
+ }
+}

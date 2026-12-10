@@ -330,3 +330,6 @@ a.nw{display:grid;grid-template-columns:96px 1fr;gap:10px;padding:10px;margin-bo
 
 /* v1.43 odečtené zápasy náhradníka */
 .gi.cut{opacity:.55;text-decoration:line-through}.gi.cut .x{text-decoration:none}
+/* v1.45 tempo, smlouva, odhad */
+.pinfo{font-size:13px;line-height:1.45}
+td.proj{color:var(--muted);font-size:13px}

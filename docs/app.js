@@ -30,6 +30,7 @@ setInterval(() => { if (!S.league && document.visibilityState === "visible" && D
   else render(); } }, 4e3);
 setTimeout(() => { if (S.league) try { sessionStorage.removeItem("fnhl-reload"); } catch {} }, 20e3);
 one("config/league", "league"); one("public/pool", "pool"); one("public/upcoming", "upcoming"); one("public/results", "results"); one("meta/state", "meta"); one("public/standings", "standings"); one("public/form", "form"); one("public/lineups", "lineups"); one("bobovka/state", "bob"); one("public/news", "news"); map("bobovkaPaid", "bpaid");
+fetch("contracts.json?v=1.45").then((r) => r.json()).then((j) => { S.contracts = j.players || {}; render(); }).catch(() => {});
 list(query(collection(db, "tips"), where("start", ">=", new Date(Date.now() - 4 * 864e5).toISOString())), "tips");
 map("rosters", "rosters"); map("rosterPicks", "rosterPicks"); map("months", "months");
 list(collection(db, "injuries"), "injuries"); // všechna – aktivní i ukončená (kvůli kontrole zápasů)

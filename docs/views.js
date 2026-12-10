@@ -97,7 +97,7 @@ function setupAlert(S, U) {
     <div class="nb"><b>Ještě nemáš sestavu</b><div class="tname">Vyber si 3 útočníky, obránce a brankáře v záložce Týmy.</div></div><span class="go">Týmy ›</span></div>`;
 }
 export function vTabulka(S, U) {
-  const mk = U.month, s = standings(S, mk), L = s[0]?.pts || 0, lt = liveTotals(S);
+  const mk = U.month, s = standings(S, mk), L = s[0]?.pts || 0, lt = liveTotals(S), pj = monthProj(S, mk);
   if (!s.length) return `<div class="panel empty">Liga ještě není založená.</div>`;
   return setupAlert(S, U) + vAlert(S, U) + `<div class="summary">
     <div class="panel stat"><div class="k">Vede ${monthLabel(mk).split(" ")[0].toLowerCase()}</div><div class="v">${L ? esc(s.filter((x) => x.leader).map((x) => x.owner).join(", ")) : "–"}</div><div class="s">${L ? `${L} bodů · ${signKc(s[0].bal)}` : "zatím nikdo nebodoval"}</div></div>
@@ -105,20 +105,22 @@ export function vTabulka(S, U) {
     <div class="panel stat"><div class="k">Součet bodů ligy</div><div class="v">${s.reduce((t, x) => t + x.pts, 0)}</div><div class="s">${S.months[mk]?.locked ? "uzavřený měsíc" : "průběžný stav"}</div></div>
   </div>
   <div class="panel scroll"><table>
-    <thead><tr><th></th><th>Hráč</th><th class="hide-sm"></th><th class="num">Body</th><th class="num">Ztráta</th><th class="num">Bilance</th></tr></thead>
+    <thead><tr><th></th><th>Hráč</th><th class="hide-sm"></th><th class="num">Body</th>${pj ? `<th class="num" title="odhad na konec měsíce podle tempa sestavy">Odhad</th>` : ""}<th class="num">Ztráta</th><th class="num">Bilance</th></tr></thead>
     <tbody>${s.map((x, i) => { const o = U.openT.has(x.owner); return `<tr class="${x.leader ? "leader" : ""} row" data-act="toggleT" data-o="${esc(x.owner)}">
       <td class="rank">${i + 1}</td>
       <td><button class="nm"><span class="own">${esc(x.owner)}</span> <span class="car">${o ? "▾" : "▸"}</span></button></td>
       <td class="hide-sm" style="width:26%"><div class="bar"><i style="width:${L ? (x.pts / L) * 100 : 0}%"></i></div></td>
       <td class="num pts">${x.pts}${lt[x.owner] && mk === nyDate().slice(0, 7) ? ` <span class="livep" title="průběžně v běžících zápasech">+${lt[x.owner]}</span>` : ""}</td>
+      ${pj ? `<td class="num proj">~${Math.round(x.pts + (pj[x.owner] || 0))}</td>` : ""}
       <td class="num">${x.leader ? '<span class="chip win">lídr</span>' : "−" + x.gap}</td>
       <td class="num ${balCls(x.bal)}"><b>${signKc(x.bal)}</b></td></tr>
-      ${o ? `<tr class="sub"><td></td><td colspan="5">${x.players.length ? `<table class="mini"><tbody>${x.players.map((p) => `<tr>
+      ${o ? `<tr class="sub"><td></td><td colspan="${pj ? 6 : 5}">${x.players.length ? `<table class="mini"><tbody>${x.players.map((p) => `<tr>
         <td><span class="pos ${p.pos}">${POSL[p.pos]}</span></td>
         <td>${pc(+p.id, esc(p.name))} <span class="nhl">${esc(p.team)}</span> ${p.role === "sub" ? '<span class="tag sub">náhradník</span>' : ""}</td>
         <td class="num tname">${p.pos === "G" ? p.so + " nul" : p.g + " G"}</td><td class="num tname">${p.a} A</td>
         <td class="num"><b>${p.pts}</b></td></tr>`).join("")}</tbody></table>` : `<div class="tname">Zatím žádné body.</div>`}</td></tr>` : ""}`; }).join("")}</tbody>
   </table></div>
+  ${pj ? `<p class="note">Odhad = dosavadní body + tempo současné sestavy (body za zápas v sezóně) × zbývající zápasy týmů do konce měsíce.</p>` : ""}
   <p class="note">Bilance = 5 Kč × (počet hráčů × moje body − součet bodů všech). Plus dostáváš, minus platíš.</p>`;
 }
 
@@ -630,6 +632,41 @@ function natBar(S, U) {
     ${sk.some((r) => r.rook) ? `<label class="opt" style="padding:6px 10px"><input type="checkbox" data-act="rook" ${U.rook ? "checked" : ""}><span>Jen nováčci</span></label>` : ""}</div>`;
 }
 
+// --- tempo a smlouvy ---
+const SEASON_GP = 82;
+const dec = (n, d = 1) => (Math.round(n * 10 ** d) / 10 ** d).toString().replace(".", ",");
+const seasonFp = (p) => (p.pos === "G" ? 5 * (p.so || 0) : fpts(p.pos, p.g, p.a, 0));
+const rateOf = (p) => (p?.gp ? seasonFp(p) / p.gp : 0);
+const teamGp = (S, t) => S.standings?.teams?.find((x) => x.t === t)?.gp;
+function pace(S, p) {
+  if (!p.gp) return "";
+  const tg = teamGp(S, p.team), left = tg != null ? Math.max(0, SEASON_GP - tg) : null, r = rateOf(p), now = seasonFp(p);
+  return `<div class="pinfo"><span class="tname">Tempo</span> <b>${dec(r, 2)}</b> <span class="tname">fantasy b./zápas</span>${left != null ? ` → <span class="tname">na konci sezóny</span> <b>~${Math.round(now + r * left)}</b> <span class="tname">(teď ${now}, týmu zbývá ${left} z.)</span>` : ""}</div>`;
+}
+const ufa = { UFA: "volný hráč (UFA)", RFA: "omezeně volný (RFA)" };
+function contract(S, id) {
+  const c = S.contracts?.[id]; if (!c) return "";
+  const yrs = (to) => { const n = to - 2026; return n === 1 ? "poslední sezóna" : `ještě ${n} ${n < 5 ? "sezóny" : "sezón"}`; };
+  const sez = (to) => `${to - 1}/${String(to).slice(2)}`;
+  const e = c.ext;
+  return `<div class="pinfo"><span class="tname">Smlouva</span> <b>${dec(c.cap, 2)} mil. $</b><span class="tname">/rok</span> · do <b>${sez(c.to)}</b> <span class="tname">(${yrs(c.to)})</span>${e
+    ? `<br><span class="tname">Prodloužení od ${sez(c.to + 1)}:</span> <b>${dec(e.cap, 2)} mil. $</b><span class="tname">/rok</span> · do <b>${sez(e.to)}</b>`
+    : c.st ? ` · <span class="tname">pak ${ufa[c.st] || c.st}</span>` : ""}</div>`;
+}
+// odhad bodů do konce měsíce: aktivní hráči sestavy × tempo × zbývající zápasy týmu
+export function monthProj(S, mk) {
+  const lm = S.standings?.leftM; if (!lm || lm.m !== mk || S.months[mk]?.locked) return null;
+  const pool = new Map([...poolList(S, null), ...poolList(S, "G")].map((p) => [p.id, p]));
+  const out = {};
+  for (const [o, r] of Object.entries(S.rosters)) {
+    if (!r.locked) continue;
+    let add = 0;
+    for (const sl of r.slots || []) { const a = activeOf(S, o, sl), p = a && pool.get(a.id); if (p) add += rateOf(p) * (lm.t[p.team] || 0); }
+    out[o] = add;
+  }
+  return out;
+}
+
 // --- karta hráče ---
 export function vCard(S, id) {
   const sk = poolList(S, null), gl = poolList(S, "G");
@@ -658,6 +695,7 @@ export function vCard(S, id) {
     <div class="pbs">${stats}</div>
     <ul class="pranks">${ranks.filter(Boolean).map((r) => `<li>${r}</li>`).join("")}</ul>
     ${f.l.length ? `<div class="pform"><span class="tname">Forma (5 z.)</span> ${dots(S, p, f.l, 5)} <b>${p.pos === "G" ? `${f.so}× nula` : `${f.g}+${f.a}`}</b> <span class="tname">· ${f.b} fantasy b.</span></div>` : ""}
+    ${pace(S, p)}${contract(S, id)}
     ${ng ? `<div class="tname">Další zápas: ${esc(ng)}</div>` : ""}
     <a class="btn" href="https://www.nhl.com/player/${id}" target="_blank" rel="noopener" style="text-decoration:none;justify-self:start">Profil na nhl.com ↗</a>
   </div>`;
