@@ -51,7 +51,8 @@ function draw() {
   document.getElementById("mLabel").textContent = V.monthLabel(U.month);
   document.getElementById("mSub").textContent = S.months[U.month]?.locked ? "uzavřeno" : U.month === cur ? "průběžně" : "";
   document.getElementById("prevM").disabled = i <= 0; document.getElementById("nextM").disabled = i < 0 || i >= keys.length - 1;
-  document.querySelectorAll("nav button").forEach((b) => b.setAttribute("aria-selected", b.dataset.tab === U.tab));
+  document.querySelectorAll("nav button[data-tab]").forEach((b) => b.setAttribute("aria-selected", b.dataset.tab === U.tab));
+  document.getElementById("moreBtn").classList.toggle("on", !!document.querySelector(`#extra [data-tab="${U.tab}"]`));
   // odznak: nepřečtená oznámení od poslední návštěvy záložky Zranění; červeně, když musím vybrat náhradníka
   const bd = document.getElementById("injBadge");
   if (U.tab === "zraneni") { U.seen = new Date().toISOString(); keep("fnhl-seen-" + U.me, U.seen); }
@@ -64,6 +65,7 @@ function draw() {
   const mine = S.injuries.filter((x) => x.active && x.owner === U.me && x.needPick).length;
   const unread = S.feed.filter((f) => f.ts > U.seen).length;
   bd.textContent = mine || unread || ""; bd.classList.toggle("hot", mine > 0);
+  const md = document.getElementById("moreDot"); md.textContent = bd.textContent; md.classList.toggle("hot", mine > 0);
   // zachovat fokus ve vyhledávání
   const f = document.activeElement, fid = f?.id, pos = f?.selectionStart;
   const view = { tabulka: V.vTabulka, den: V.vDen, news: V.vNews, bobovka: V.vBobovka, tymy: V.vTymy, zraneni: V.vZraneni, nhl: V.vNhl, vyuctovani: V.vVyuct }[U.tab];
@@ -87,7 +89,11 @@ function setMe(o) { U.me = o; keep("fnhl-me", o); U.tipDraft = {}; U.slotOpen = 
 function monthKeys() { const cur = V.nyDate().slice(0, 7); const k = new Set(Object.keys(S.months)); if (S.league) k.add(cur); return [...k].sort(); }
 document.getElementById("prevM").onclick = () => { const k = monthKeys(); U.month = k[k.indexOf(U.month) - 1] || U.month; render(); };
 document.getElementById("nextM").onclick = () => { const k = monthKeys(); U.month = k[k.indexOf(U.month) + 1] || U.month; render(); };
-document.querySelectorAll("nav button").forEach((b) => b.onclick = () => go(b.dataset.tab));
+document.querySelectorAll("nav button[data-tab]").forEach((b) => b.onclick = () => { navOpen(false); go(b.dataset.tab); });
+// v1.46: mobilní spodní lišta – „Více“ rozbalí zbylé záložky
+const navOpen = (on) => { document.getElementById("nav").classList.toggle("open", on); document.getElementById("moreBtn").setAttribute("aria-expanded", on); };
+document.getElementById("moreBtn").onclick = (e) => { e.stopPropagation(); navOpen(!document.getElementById("nav").classList.contains("open")); };
+document.addEventListener("click", (e) => { if (!e.target.closest("#nav")) navOpen(false); });
 function go(t) { U.tab = t; try { history.replaceState(null, "", "#" + t); } catch {} render(); scrollTo(0, 0); }
 
 // --- akce ---

@@ -825,3 +825,14 @@ export function applySubSince(st, list) {
     st.log.push({ info: `${f.sub} (${f.owner}) platí jako náhradník už od ${f.since}.` });
   }
 }
+
+// v1.46: pořadí na začátku dne → šipky pohybu v Tabulce (porovnání se začátkem včerejška)
+export function rankSnap(st, today) {
+  const m = st.months[monthKey(today)]; if (!m || m.locked) return;
+  const rows = Object.entries(m.owners || {}).map(([o, x]) => [o, x.pts || 0]).sort((a, b) => b[1] - a[1]);
+  const ranks = {}; rows.forEach(([o, p], i) => { ranks[o] = i && p === rows[i - 1][1] ? ranks[rows[i - 1][0]] : i + 1; });
+  const rk = m.rk || {};
+  if (rk.d === today) return;
+  m.rk = { d: today, start: ranks, prev: rk.d ? rk.start : null };
+  st.dirty.add(`months/${m.key}`);
+}

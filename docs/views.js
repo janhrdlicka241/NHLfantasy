@@ -98,6 +98,11 @@ function setupAlert(S, U) {
 }
 export function vTabulka(S, U) {
   const mk = U.month, s = standings(S, mk), L = s[0]?.pts || 0, lt = liveTotals(S), pj = monthProj(S, mk);
+  // v1.46: šipka = změna pořadí oproti začátku včerejška (ze syncu, months.rk.prev)
+  const rp = S.months[mk]?.rk?.prev, rnow = {};
+  s.forEach((x, i) => { rnow[x.owner] = i && x.pts === s[i - 1].pts ? rnow[s[i - 1].owner] : i + 1; });
+  const mv = (o) => { if (!rp || rp[o] == null) return ""; const d = rp[o] - rnow[o];
+    return d > 0 ? `<span class="mv up" title="o ${d} místo výš než včera ráno">▲${d}</span>` : d < 0 ? `<span class="mv dn" title="o ${-d} místo níž než včera ráno">▼${-d}</span>` : ""; };
   if (!s.length) return `<div class="panel empty">Liga ještě není založená.</div>`;
   return setupAlert(S, U) + vAlert(S, U) + `<div class="summary">
     <div class="panel stat"><div class="k">Vede ${monthLabel(mk).split(" ")[0].toLowerCase()}</div><div class="v">${L ? esc(s.filter((x) => x.leader).map((x) => x.owner).join(", ")) : "–"}</div><div class="s">${L ? `${L} bodů · ${signKc(s[0].bal)}` : "zatím nikdo nebodoval"}</div></div>
@@ -108,7 +113,7 @@ export function vTabulka(S, U) {
     <thead><tr><th></th><th>Hráč</th><th class="hide-sm"></th><th class="num">Body</th>${pj ? `<th class="num" title="odhad na konec měsíce podle tempa sestavy">Odhad</th>` : ""}<th class="num">Ztráta</th><th class="num">Bilance</th></tr></thead>
     <tbody>${s.map((x, i) => { const o = U.openT.has(x.owner); return `<tr class="${x.leader ? "leader" : ""} row" data-act="toggleT" data-o="${esc(x.owner)}">
       <td class="rank">${i + 1}</td>
-      <td><button class="nm"><span class="own">${esc(x.owner)}</span> <span class="car">${o ? "▾" : "▸"}</span></button></td>
+      <td><button class="nm"><span class="own">${esc(x.owner)}</span>${mv(x.owner)} <span class="car">${o ? "▾" : "▸"}</span></button></td>
       <td class="hide-sm" style="width:26%"><div class="bar"><i style="width:${L ? (x.pts / L) * 100 : 0}%"></i></div></td>
       <td class="num pts">${x.pts}${lt[x.owner] && mk === nyDate().slice(0, 7) ? ` <span class="livep" title="průběžně v běžících zápasech">+${lt[x.owner]}</span>` : ""}</td>
       ${pj ? `<td class="num proj">~${Math.round(x.pts + (pj[x.owner] || 0))}</td>` : ""}
