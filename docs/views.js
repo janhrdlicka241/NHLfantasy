@@ -646,7 +646,12 @@ const teamGp = (S, t) => S.standings?.teams?.find((x) => x.t === t)?.gp;
 function pace(S, p) {
   if (!p.gp) return "";
   const tg = teamGp(S, p.team), left = tg != null ? Math.max(0, SEASON_GP - tg) : null, r = rateOf(p), now = seasonFp(p);
-  return `<div class="pinfo"><span class="tname">Tempo</span> <b>${dec(r, 2)}</b> <span class="tname">fantasy b./zápas</span>${left != null ? ` → <span class="tname">na konci sezóny</span> <b>~${Math.round(now + r * left)}</b> <span class="tname">(teď ${now}, týmu zbývá ${left} z.)</span>` : ""}</div>`;
+  const nuly = (n) => `${n} ${n === 1 ? "nula" : n > 1 && n < 5 ? "nuly" : "nul"}`;
+  const pr = (v) => Math.round(v + (v / p.gp) * (left || 0));
+  const nhlLine = p.pos === "G"
+    ? `<div class="pinfo"><span class="tname">NHL tempo</span> → <span class="tname">na konci sezóny</span> <b>~${pr(p.w || 0)} výher</b>, <b>~${nuly(pr(p.so || 0))}</b> <span class="tname">(teď ${p.w || 0} V, ${nuly(p.so || 0)})</span></div>`
+    : `<div class="pinfo"><span class="tname">NHL body</span> <b>${dec(((p.g || 0) + (p.a || 0)) / p.gp, 2)}</b><span class="tname">/zápas</span> → <span class="tname">na konci sezóny</span> <b>~${pr(p.g || 0) + pr(p.a || 0)} b.</b> <span class="tname">(${pr(p.g || 0)} G + ${pr(p.a || 0)} A, teď ${(p.g || 0) + (p.a || 0)})</span></div>`;
+  return `<div class="pinfo"><span class="tname">Tempo</span> <b>${dec(r, 2)}</b> <span class="tname">fantasy b./zápas</span>${left != null ? ` → <span class="tname">na konci sezóny</span> <b>~${Math.round(now + r * left)}</b> <span class="tname">(teď ${now}, týmu zbývá ${left} z.)</span>` : ""}</div>${left != null ? nhlLine : ""}`;
 }
 const ufa = { UFA: "volný hráč (UFA)", RFA: "omezeně volný (RFA)" };
 function contract(S, id) {
