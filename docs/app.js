@@ -1,8 +1,8 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getFirestore, doc, collection, onSnapshot, query, where, orderBy, limit, setDoc, addDoc, updateDoc, deleteDoc, serverTimestamp, Timestamp }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { firebaseConfig } from "./firebase-config.js";
-import * as V from "./views.js";
+import { firebaseConfig } from "./firebase-config.js?v=1.48";
+import * as V from "./views.js?v=1.48";
 
 const db = getFirestore(initializeApp(firebaseConfig));
 const iso = (v) => (v instanceof Timestamp ? v.toDate().toISOString() : v);
@@ -30,7 +30,7 @@ setInterval(() => { if (!S.league && document.visibilityState === "visible" && D
   else render(); } }, 4e3);
 setTimeout(() => { if (S.league) try { sessionStorage.removeItem("fnhl-reload"); } catch {} }, 20e3);
 one("config/league", "league"); one("public/pool", "pool"); one("public/upcoming", "upcoming"); one("public/results", "results"); one("meta/state", "meta"); one("public/standings", "standings"); one("public/form", "form"); one("public/lineups", "lineups"); one("bobovka/state", "bob"); one("public/news", "news"); map("bobovkaPaid", "bpaid");
-fetch("contracts.json?v=1.47").then((r) => r.json()).then((j) => { S.contracts = j.players || {}; render(); }).catch(() => {});
+fetch("contracts.json?v=1.48").then((r) => r.json()).then((j) => { S.contracts = j.players || {}; render(); }).catch(() => {});
 list(query(collection(db, "tips"), where("start", ">=", new Date(Date.now() - 4 * 864e5).toISOString())), "tips");
 map("rosters", "rosters"); map("rosterPicks", "rosterPicks"); map("months", "months");
 list(collection(db, "injuries"), "injuries"); // všechna – aktivní i ukončená (kvůli kontrole zápasů)
