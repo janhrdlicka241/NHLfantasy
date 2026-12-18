@@ -45,8 +45,12 @@ async function sync(fs) {
   const season = st.league.season;
 
   // 1) statistiky celé ligy (výběr hráčů, žebříčky) + odehrané zápasy týmů
-  const pool = await nhl.pool(season);
   const table = await nhl.standings();
+  // předchozí pool – národnost a nováčci pro náhradní cestu (když statistické API NHL nejede)
+  let prevPool = null;
+  try { const d = (await fs.doc("public/pool").get()).data() || {}; prevPool = new Map([...(d.skaters || []), ...(d.goalies || [])].map((x) => [x.i, { c: x.c, r: x.r }])); }
+  catch (e) { console.log("Předchozí pool:", e.message); }
+  const pool = await nhl.pool(season, table.map((t) => t.t), prevPool);
   const teamGP = Object.fromEntries(table.map((t) => [t.t, t.gp]));
   const added = L.mergeRosters(pool, await nhl.rosters(Object.keys(teamGP).filter(Boolean)));
   console.log(`Ze soupisek doplněno hráčů bez zápasu: ${added}`);

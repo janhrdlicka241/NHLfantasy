@@ -72,10 +72,36 @@ export async function statsAll(path, exp, tries) {
   }
   return { data: out };
 }
-export async function pool(seasonId) {
+// Náhradní cesta: statistiky ze soupisek klubů (api-web club-stats), když statistické API NHL nefunguje.
+// Hráč, který během sezóny přestoupil, se sečte ze všech klubů; aktuální tým doplní mergeRosters.
+async function poolFromClubs(seasonId, teams, prev) {
+  const sk = new Map(), go = new Map(), nm = (p) => `${p.firstName?.default || ""} ${p.lastName?.default || ""}`.trim();
+  for (const t of teams) {
+    const j = await getJson(`${WEB}/club-stats/${t}/${seasonId}/2`, 3);
+    for (const p of j.skaters || []) {
+      const o = sk.get(p.playerId) || { id: p.playerId, n: nm(p), t, pos: p.positionCode, gp: 0, g: 0, a: 0 };
+      o.gp += p.gamesPlayed || 0; o.g += p.goals || 0; o.a += p.assists || 0; sk.set(p.playerId, o);
+    }
+    for (const p of j.goalies || []) {
+      const o = go.get(p.playerId) || { id: p.playerId, n: nm(p), t, gp: 0, w: 0, l: 0, ot: 0, so: 0, ga: 0, sa: 0, sv: 0, toi: 0 };
+      o.gp += p.gamesPlayed || 0; o.w += p.wins || 0; o.l += p.losses || 0; o.ot += p.overtimeLosses || 0; o.so += p.shutouts || 0;
+      o.ga += p.goalsAgainst || 0; o.sa += p.shotsAgainst || 0; o.sv += p.saves || 0; o.toi += p.timeOnIce || 0; go.set(p.playerId, o);
+    }
+  }
+  if (sk.size < 300) throw new Error(`club-stats: jen ${sk.size} hráčů`);
+  const pv = (id) => prev?.get(id) || {};
+  console.log(`Statistiky NHL (náhradně ze soupisek klubů): ${sk.size} hráčů v poli, ${go.size} brankářů`);
+  return {
+    skaters: [...sk.values()].map((o) => [o.id, o.n, o.t, o.pos, o.gp, o.g, o.a, pv(o.id).c || "", pv(o.id).r ? 1 : 0]),
+    goalies: [...go.values()].map((o) => [o.id, o.n, o.t, o.gp, o.w, o.l, o.ot,
+      o.toi ? Math.round((o.ga * 3600 / o.toi) * 100) / 100 : null, o.sa ? Math.round((o.sv / o.sa) * 1000) / 1000 : null, o.so, pv(o.id).c || ""]),
+  };
+}
+export async function pool(seasonId, teams = [], prev = null) {
   const exp = encodeURIComponent(`seasonId=${seasonId} and gameTypeId=2`);
-  const sk = await statsAll("skater/summary", exp);
-  const go = await statsAll("goalie/summary", exp);
+  let sk, go;
+  try { sk = await statsAll("skater/summary", exp, 2); go = await statsAll("goalie/summary", exp, 2); }
+  catch (e) { console.log("Statistické API NHL nefunguje:", e.message); return poolFromClubs(seasonId, teams, prev); }
   console.log(`Statistiky NHL: ${sk.data.length} hráčů v poli, ${go.data.length} brankářů`);
   // národnost (bios) a nováčci – nepovinné, když selžou, jede se bez nich
   const nat = new Map(), rook = new Set();
