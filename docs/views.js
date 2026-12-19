@@ -133,58 +133,111 @@ export function vTabulka(S, U) {
 const statTxt = (e) => e.pos === "G" ? [e.so ? "nula" : "", e.a ? e.a + " A" : ""].filter(Boolean).join(" · ") || "bez bodu"
   : [e.g ? e.g + " G" : "", e.a ? e.a + " A" : ""].filter(Boolean).join(" · ") || "bez bodu";
 const dayLabel = (date) => new Date(date + "T12:00:00Z").toLocaleDateString("cs-CZ", { weekday: "long", day: "numeric", month: "numeric" });
+// --- v1.51: Zápasy jako výsledková tabule (dny nahoře, jeden seznam, detail zespodu) ---
+const LOGO = (t) => `https://assets.nhle.com/logos/nhl/svg/${t}_light.svg`;
+const nyDay = (iso) => new Date(iso).toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+const addDay = (d, n) => new Date(Date.parse(d + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+const logo = (t, cls = "tlogo") => `<img class="${cls}" src="${LOGO(t)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`;
+function gamesByDay(S) {
+  const days = new Map(), get = (d, id, base) => { if (!days.has(d)) days.set(d, new Map()); const m = days.get(d); if (!m.has(id)) m.set(id, { ...base }); return m.get(id); };
+  for (const [d, gs] of Object.entries(S.results?.days || {})) for (const g of gs) get(d, g.id, { id: g.id, start: g.start, away: g.away, home: g.home }).res = g;
+  for (const g of S.upcoming?.games || []) get(nyDay(g.start), g.id, { id: g.id, start: g.start, away: g.away, home: g.home }).up = g;
+  for (const g of S.live?.games || []) { if (!g.startTimeUTC) continue; const a = g.awayTeam?.abbrev, h = g.homeTeam?.abbrev; get(nyDay(g.startTimeUTC), g.id, { id: g.id, start: g.startTimeUTC, away: a, home: h }).lv = g; }
+  return days;
+}
+function gState(x) {
+  if (x.res) return "fin";
+  if (x.lv && LIVE_STATES.has(x.lv.gameState)) return "live";
+  if (x.lv && (x.lv.gameState === "FINAL" || x.lv.gameState === "OFF")) return "fin";
+  return "pre";
+}
+function gScore(x) { if (x.res) return [x.res.as, x.res.hs]; if (x.lv && gState(x) !== "pre") return [x.lv.awayTeam?.score ?? 0, x.lv.homeTeam?.score ?? 0]; return [null, null]; }
+function gProgress(lv) { // podíl odehraného času (0–1) pro proužek u živého zápasu
+  const pd = lv.periodDescriptor || {}, n = Math.min(pd.number || lv.period || 1, 4);
+  const [m, s] = String(lv.clock?.timeRemaining || "20:00").split(":").map(Number), len = n >= 4 ? 5 : 20;
+  const done = lv.clock?.inIntermission ? n * 20 : (Math.min(n, 3) - 1) * 20 + (n >= 4 ? 60 : 0) + (len - (m + (s || 0) / 60));
+  return Math.max(0, Math.min(1, done / 60));
+}
+function finLabel(x) { const l = x.res?.last || x.lv?.periodDescriptor?.periodType || x.lv?.gameOutcome?.lastPeriodType; return l === "OT" ? "Konec po prodl." : l === "SO" ? "Konec po nájezdech" : "Konec"; }
+// naši hráči v zápase: [{id, n, owner, pos, g, a, pts, txt}]
+function ourIn(S, x, st) {
+  if (st === "fin" && x.res) return [...(x.res.pl || [])].sort((a, b) => b.pts - a.pts).map((e) => ({ id: e.id, n: e.name, owner: e.owner, pos: e.pos, pts: e.pts, txt: statTxt(e), t: e.team }));
+  const am = activeMap(S), out = [];
+  for (const [o, r] of Object.entries(S.rosters || {})) for (const sl of r.slots || []) { const a = activeOf(S, o, sl); if (a && (a.team === x.away || a.team === x.home)) out.push({ id: a.id, n: a.name, owner: o, pos: sl.pos, pts: 0, t: a.team }); }
+  if (x.lv && st !== "pre") { const per = livePts(S, x.lv);
+    for (const e of out) { const l = per[e.owner]?.list?.[e.id]; if (l) { e.pts = l.pts; e.txt = [l.g ? l.g + " G" : "", l.a ? l.a + " A" : ""].filter(Boolean).join(" · "); } }
+    out.sort((a, b) => b.pts - a.pts); void am; }
+  return out;
+}
+function gCard(S, x, mini) {
+  const st = gState(x), [as, hs] = gScore(x), ours = ourIn(S, x, st);
+  const win = st === "fin" ? (as > hs ? "a" : hs > as ? "h" : "") : "";
+  const status = st === "live" ? `<span class="gst live"><span class="ldot"></span> ${esc(liveClock(x.lv))}</span>` : st === "fin" ? `<span class="gst">${finLabel(x)}</span>` : `<span class="gst">${fTime(new Date(x.start))}</span>`;
+  const row = (t, sc, lose) => `<div class="gtr ${lose ? "lose" : ""}">${logo(t)}<b class="ab">${t}</b><span class="scr">${sc ?? ""}</span></div>`;
+  const chips = ours.map((e) => `<span class="pch" style="${chipStyle(S, e.owner)}">${esc(short(e.n))}${st !== "pre" ? ` ${e.pts ? "+" + e.pts : "0"}` : ""}</span>`).join("");
+  return `<div class="gc ${st} ${mini ? "mini2" : ""}" data-act="gsheet" data-id="${x.id}" role="button">
+    <div class="gcm"><div class="gteams">${row(x.away, as, win === "h")}${row(x.home, hs, win === "a")}</div>${status}</div>
+    ${st === "live" ? `<div class="gprog"><i style="width:${Math.round(gProgress(x.lv) * 100)}%"></i></div>` : ""}
+    ${chips && !mini ? `<div class="pchs">${chips}</div>` : ""}</div>`;
+}
+function liveGoalsHtml(S, lv) {
+  const am = activeMap(S), h = lv.homeTeam || {};
+  const nm = (id, n) => { const x = am.get(id); return pc(id, x ? `<span class="ours" style="--oc:${col(S, x.owner)}">${esc(n)}</span>` : esc(n)); };
+  if (!lv.goals?.length) return `<p class="tname">Zatím bez gólu.</p>`;
+  return `<div class="goals">${lv.goals.map((gl) => { const pd = gl.periodDescriptor || {}, n = pd.number || gl.period;
+    const k = gl.goalModifier === "empty-net" ? "prázdná brána" : gl.strength === "pp" ? "přesilovka" : gl.strength === "sh" ? "oslabení" : "";
+    const our = [gl.playerId, ...(gl.assists || []).map((x) => x.playerId)].some((id) => am.has(id));
+    return `<div class="goal"><span class="gtime">${pd.periodType === "OT" ? "prodl." : pd.periodType === "SO" ? "SN" : n + ". tř."} ${esc(gl.timeInPeriod || "")}</span><span class="gteam ${abbr(gl.teamAbbrev) === h.abbrev ? "home" : ""}">${esc(abbr(gl.teamAbbrev))}</span>
+      <span class="gwho"><b>${nm(gl.playerId, gl.name?.default || "")}</b>${gl.assists?.length ? ` <span class="tname">(${gl.assists.map((x) => nm(x.playerId, x.name?.default || "")).join(", ")})</span>` : ""}${k ? ` <span class="chip">${k}</span>` : ""}</span>
+      ${gl.highlightClipSharingUrl ? `<a class="vid ${our ? "our" : ""}" href="${esc(gl.highlightClipSharingUrl)}" target="_blank" rel="noopener">▶</a>` : ""}</div>`; }).join("")}</div>`;
+}
+function resGoalsHtml(S, g) {
+  const ow = (id) => (g.pl || []).find((e) => e.id === id)?.owner;
+  const nm = (p) => { const o = ow(p.id); return pc(p.id, o ? `<span class="ours" style="--oc:${col(S, o)}">${esc(p.n)}</span>` : esc(p.n)); };
+  if (!g.goals?.length) return `<p class="tname">Bez gólů.</p>`;
+  return `<div class="goals">${g.goals.map((gl) => `<div class="goal"><span class="gtime">${gl.p >= 4 ? "prodl." : gl.p + ". tř."} ${gl.t}</span><span class="gteam ${gl.team === g.away ? "" : "home"}">${gl.team}</span>
+    <span class="gwho"><b>${nm(gl.s)}</b>${gl.a?.length ? ` <span class="tname">(${gl.a.map(nm).join(", ")})</span>` : ""}${gl.k ? ` <span class="chip">${{ PP: "přesilovka", SH: "oslabení", EN: "prázdná brána" }[gl.k] || gl.k}</span>` : ""}</span>${gl.v ? `<a class="vid ${[gl.s, ...(gl.a || [])].some((p) => ow(p.id)) ? "our" : ""}" href="${esc(gl.v)}" target="_blank" rel="noopener" title="Video gólu">▶</a>` : ""}</div>`).join("")}</div>`;
+}
+function gSheet(S, U, x) {
+  const st = gState(x), [as, hs] = gScore(x), ours = ourIn(S, x, st);
+  const tabs = st === "pre" ? [["nasi", "Naši hráči"], ["pred", "Před zápasem"]] : [["goly", "Góly"], ["nasi", "Naši hráči"], ["stat", "Statistiky"]];
+  const tab = tabs.some(([k]) => k === U.stab) ? U.stab : tabs[0][0];
+  const nasi = ours.length ? `<div class="glist">${ours.map((e) => `<div class="grow"><span class="pos ${e.pos}">${POSL[e.pos]}</span>
+      <span class="gname">${pc(e.id, esc(short(e.n)))} <span class="nhl">${e.t || ""}</span></span><span class="tname">${st === "pre" ? "" : e.txt || "bez bodu"}</span>
+      ${ownChip(S, e.owner)}${st === "pre" ? "" : `<b class="gpts ${e.pts ? "" : "zero"}">${e.pts ? "+" + e.pts : "0"}</b>`}</div>`).join("")}</div>
+      ${st === "live" ? `<p class="note">Body jsou průběžné – započítají se po skončení zápasu.</p>` : ""}` : `<p class="tname">V tomhle zápase nikdo z nás nehraje.</p>`;
+  const body = tab === "goly" ? (x.res ? resGoalsHtml(S, x.res) : x.lv ? liveGoalsHtml(S, x.lv) : "")
+    : tab === "nasi" ? nasi
+    : tab === "stat" ? (x.res ? pastOpen(S, U, x.res) : x.lv?.awayTeam?.sog != null ? `<p>Střely na branku <b>${x.lv.awayTeam.sog} : ${x.lv.homeTeam.sog}</b></p><p class="tname">Podrobné statistiky budou po skončení zápasu.</p>` : `<p class="tname">Statistiky budou po skončení zápasu.</p>`)
+    : nextOpen(S, U, { ...(x.up || x), d: new Date(x.start), pl: ours.map((e) => ({ id: e.id, own: e.owner, n: e.n, pos: e.pos, t: e.t })) });
+  const status = st === "live" ? `<span class="live"><span class="ldot"></span> ${esc(liveClock(x.lv))}</span>` : st === "fin" ? finLabel(x) : `${fDay(new Date(x.start))} ${fTime(new Date(x.start))}`;
+  return `<div class="shov" data-act="sclose"><div class="sheet" data-act="snone" role="dialog" aria-modal="true">
+    <div class="sgrab" data-act="sclose" aria-label="Zavřít"></div>
+    <div class="shd"><div class="sht">${logo(x.away, "tlogob")}<b>${x.away}</b></div><div class="shs">${as ?? ""}${as != null ? " : " : "vs"}${hs ?? ""}<div class="tname">${status}</div></div><div class="sht">${logo(x.home, "tlogob")}<b>${x.home}</b></div></div>
+    ${st === "live" ? `<div class="gprog"><i style="width:${Math.round(gProgress(x.lv) * 100)}%"></i></div>` : ""}
+    <div class="seg stabs">${tabs.map(([k, l]) => `<button class="btn ${k === tab ? "pri" : ""}" data-act="stab" data-k="${k}">${l}</button>`).join("")}</div>
+    <div class="sbody">${body}</div></div></div>`;
+}
 export function vDen(S, U) {
-  const mode = U.games || "past";
-  const seg = `<div class="seg"><button class="btn ${mode === "past" ? "pri" : ""}" data-act="games" data-k="past">Odehrané</button><button class="btn ${mode === "next" ? "pri" : ""}" data-act="games" data-k="next">Nadcházející</button></div>`;
-  const isOpen = (g) => U.openG?.has(String(g.id));
-  const chipsPts = (pl) => { const per = {}; for (const e of pl || []) per[e.owner] = (per[e.owner] || 0) + e.pts;
-    return Object.entries(per).sort((x, y) => y[1] - x[1]).map(([o, p]) => `<span class="oc2" style="${chipStyle(S, o)}">${esc(o)} +${p}</span>`).join(""); };
-  // rozdělení: zápasy s našimi hráči (nebo rozkliknuté) přes celou šířku, ostatní po dvou
-  const split = (gs, ours) => [gs.filter((g) => ours(g) || isOpen(g)), gs.filter((g) => !ours(g) && !isOpen(g))];
-  if (mode === "past") {
-    const days = Object.entries(S.results?.days || {}).sort((a, b) => b[0].localeCompare(a[0]));
-    if (!days.length) return `<div class="dayhead"><h2>Zápasy</h2></div>${seg}${vLive(S, U)}<div class="panel empty">Výsledky se načtou při další synchronizaci.</div>`;
-    const head = (g, mini) => { const win = g.as > g.hs ? "a" : g.hs > g.as ? "h" : "", op = isOpen(g);
-      return `<div class="g1h" data-act="gopen" data-id="${g.id}" role="button"><span class="sc"><span class="${win === "a" ? "" : "lose"}">${g.away}</span> ${g.as ?? "–"}:${g.hs ?? "–"} <span class="${win === "h" ? "" : "lose"}">${g.home}</span>${g.last === "OT" ? ' <span class="ot">pp</span>' : g.last === "SO" ? ' <span class="ot">sn</span>' : ""}</span>
-        ${mini ? "" : `<span class="who">${chipsPts(g.pl)}</span>`}<span class="ar">${op ? "▾" : "▸"}</span></div>`; };
-    const body = (g) => {
-      const ow = (id) => (g.pl || []).find((e) => e.id === id)?.owner;
-      const nm = (p) => { const o = ow(p.id); return pc(p.id, o ? `<span class="ours" style="--oc:${col(S, o)}">${esc(p.n)}</span>` : esc(p.n)); };
-      return `${g.goals?.length ? `<div class="goals">${g.goals.map((gl) => `<div class="goal"><span class="gtime">${gl.p >= 4 ? "prodl." : gl.p + ". tř."} ${gl.t}</span><span class="gteam ${gl.team === g.away ? "" : "home"}">${gl.team}</span>
-          <span class="gwho"><b>${nm(gl.s)}</b>${gl.a?.length ? ` <span class="tname">(${gl.a.map(nm).join(", ")})</span>` : ""}${gl.k ? ` <span class="chip">${{ PP: "přesilovka", SH: "oslabení", EN: "prázdná brána" }[gl.k] || gl.k}</span>` : ""}</span>${gl.v ? `<a class="vid ${[gl.s, ...(gl.a || [])].some((p) => ow(p.id)) ? "our" : ""}" href="${esc(gl.v)}" target="_blank" rel="noopener" title="Video gólu">▶</a>` : ""}</div>`).join("")}</div>` : ""}
-        ${g.pl?.length ? `<div class="glist">${[...g.pl].sort((a, b) => b.pts - a.pts).map((e) => `<div class="grow"><span class="pos ${e.pos}">${POSL[e.pos]}</span>
-          <span class="gname">${pc(e.id, esc(short(e.name)))} <span class="nhl">${e.team}</span></span><span class="tname">${statTxt(e)}</span>
-          ${ownChip(S, e.owner)}<b class="gpts ${e.pts ? "" : "zero"}">${e.pts ? "+" + e.pts : "0"}</b></div>`).join("")}</div>` : ""}
-        ${pastOpen(S, U, g)}`; };
-    return `<div class="dayhead"><h2>Zápasy</h2><span class="tname">datum podle času NHL</span></div>${seg}${vLive(S, U)}
-    ${days.map(([date, gs]) => {
-      const per = {}; for (const g of gs) for (const e of g.pl || []) per[e.owner] = (per[e.owner] || 0) + e.pts;
-      const sums = Object.entries(per).sort((a, b) => b[1] - a[1]);
-      const [big, small] = split([...gs].sort((a, b) => (b.pl?.length || 0) - (a.pl?.length || 0) || a.start.localeCompare(b.start)), (g) => g.pl?.length);
-      return `<h3 class="mh">${dayLabel(date)}</h3>
-      ${sums.length ? `<div class="daysum">${sums.map(([o, p]) => `<span class="who2">${ownChip(S, o)} <b>+${p}</b></span>`).join("")}</div>` : ""}
-      ${big.map((g) => `<div class="panel g1 ${isOpen(g) ? "open" : ""}">${head(g)}${isOpen(g) ? `<div class="g1b">${body(g)}</div>` : ""}</div>`).join("")}
-      ${small.length ? `<div class="mini">${small.map((g) => `<div class="panel g1 dim">${head(g, true)}</div>`).join("")}</div>` : ""}`; }).join("")}`;
-  }
-  const byTeam = new Map();
-  for (const [o, r] of Object.entries(S.rosters)) for (const sl of r.slots || []) {
-    const a = activeOf(S, o, sl); if (!a) continue;
-    if (!byTeam.has(a.team)) byTeam.set(a.team, []);
-    byTeam.get(a.team).push({ id: a.id, own: o, n: a.name, pos: sl.pos, t: a.team });
-  }
-  const groups = {};
-  for (const g of S.upcoming?.games || []) {
-    const d = new Date(g.start), k = fDay(d);
-    (groups[k] ||= []).push({ d, ...g, pl: [...(byTeam.get(g.away) || []), ...(byTeam.get(g.home) || [])] });
-  }
-  const head = (g, mini) => `<div class="g1h" data-act="gopen" data-id="${g.id}" role="button"><span class="tm2">${fTime(g.d)}</span><span class="sc">${g.away} <span class="at">@</span> ${g.home}</span>
-    ${mini ? "" : `<span class="who">${[...new Set(g.pl.map((p) => p.own))].map((o) => `<span class="oc2" style="${chipStyle(S, o)}">${esc(o)}</span>`).join("")}</span>`}<span class="ar">${isOpen(g) ? "▾" : "▸"}</span></div>`;
-  const body = (g) => `${g.pl.length ? `<div class="gp">${g.pl.map((p) => `<span class="who2"><span class="pos ${p.pos}">${POSL[p.pos]}</span> ${pc(p.id, esc(short(p.n)))} <span class="nhl">${p.t}</span> ${ownChip(S, p.own)}</span>`).join("")}</div>` : ""}${nextOpen(S, U, g)}`;
-  return `<div class="dayhead"><h2>Zápasy</h2><span class="tname">časy v našem čase</span></div>${seg}${vLive(S, U)}
-  ${Object.keys(groups).length ? Object.entries(groups).map(([day, gs]) => { const [big, small] = split(gs, (g) => g.pl.length);
-    return `<h3 class="mh">${day}</h3>
-    ${big.map((g) => `<div class="panel g1 ${isOpen(g) ? "open" : ""}">${head(g)}${isOpen(g) ? `<div class="g1b">${body(g)}</div>` : ""}</div>`).join("")}
-    ${small.length ? `<div class="mini">${small.map((g) => `<div class="panel g1 dim">${head(g, true)}</div>`).join("")}</div>` : ""}`; }).join("") : `<div class="panel empty">Rozpis se načte při další synchronizaci.</div>`}`;
+  const days = gamesByDay(S), today = nyDay(new Date().toISOString());
+  const dates = [...days.keys()].sort();
+  if (!dates.length) return `<div class="dayhead"><h2>Zápasy</h2></div><div class="panel empty">Zápasy se načtou při další synchronizaci.</div>`;
+  const started = (d) => [...(days.get(d)?.values() || [])].some((x) => gState(x) !== "pre");
+  let day = U.gday && days.has(U.gday) ? U.gday : started(today) ? today : days.has(addDay(today, -1)) ? addDay(today, -1) : dates.find((d) => d >= today) || dates.at(-1);
+  const lbl = (d) => d === today ? "Dnes" : d === addDay(today, -1) ? "Včera" : d === addDay(today, 1) ? "Zítra" : new Date(d + "T12:00:00Z").toLocaleDateString("cs-CZ", { weekday: "short", day: "numeric", month: "numeric" });
+  const hasLive = (d) => [...(days.get(d)?.values() || [])].some((x) => gState(x) === "live");
+  const strip = `<div class="dstrip">${dates.map((d) => `<button class="dch ${d === day ? "on" : ""}" data-act="gday" data-k="${d}">${lbl(d)}${hasLive(d) ? ' <span class="ldot"></span>' : ""}</button>`).join("")}</div>`;
+  const gs = [...days.get(day).values()].sort((a, b) => a.start.localeCompare(b.start));
+  const rank = (x) => { const st = gState(x); return st === "live" ? 0 : ourIn(S, x, st).length ? 1 : 2; };
+  const main = gs.filter((x) => rank(x) < 2).sort((a, b) => rank(a) - rank(b) || a.start.localeCompare(b.start)), rest = gs.filter((x) => rank(x) === 2);
+  const restOpen = U.gmore === day;
+  const sheetX = U.sheet && [...days.values()].map((m) => m.get(+U.sheet) || m.get(U.sheet)).find(Boolean);
+  return `<div class="dayhead"><h2>Zápasy</h2><span class="tname">${day === today || day === addDay(today, 1) ? "časy v našem čase" : "den podle času NHL"}</span></div>
+  ${strip}
+  ${main.map((x) => gCard(S, x)).join("") || `<div class="panel empty">Tenhle den nikdo z nás nehraje.</div>`}
+  ${rest.length ? `<button class="gmore" data-act="gmore" data-k="${day}">${restOpen ? "▾" : "▸"} ${plural(rest.length, "další zápas", "další zápasy", "dalších zápasů")} bez našich hráčů</button>
+    ${restOpen ? `<div class="mini">${rest.map((x) => gCard(S, x, true)).join("")}</div>` : ""}` : ""}
+  ${sheetX ? gSheet(S, U, sheetX) : ""}`;
 }
 
 // --- Týmy ---
