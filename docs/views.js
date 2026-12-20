@@ -104,7 +104,7 @@ export function vTabulka(S, U) {
   const mv = (o) => { if (!rp || rp[o] == null) return ""; const d = rp[o] - rnow[o];
     return d > 0 ? `<span class="mv up" title="o ${d} místo výš než včera ráno">▲${d}</span>` : d < 0 ? `<span class="mv dn" title="o ${-d} místo níž než včera ráno">▼${-d}</span>` : ""; };
   if (!s.length) return `<div class="panel empty">Liga ještě není založená.</div>`;
-  return setupAlert(S, U) + vAlert(S, U) + `<div class="summary">
+  return setupAlert(S, U) + vAlert(S, U) + (mk === nyDate().slice(0, 7) ? nightCard(S) : "") + `<div class="summary">
     <div class="panel stat"><div class="k">Vede ${monthLabel(mk).split(" ")[0].toLowerCase()}</div><div class="v">${L ? esc(s.filter((x) => x.leader).map((x) => x.owner).join(", ")) : "–"}</div><div class="s">${L ? `${L} bodů · ${signKc(s[0].bal)}` : "zatím nikdo nebodoval"}</div></div>
     <div class="panel stat"><div class="k">Nejvíc platí</div><div class="v">${esc(s[s.length - 1].owner)}</div><div class="s">${signKc(s[s.length - 1].bal)}</div></div>
     <div class="panel stat"><div class="k">Součet bodů ligy</div><div class="v">${s.reduce((t, x) => t + x.pts, 0)}</div><div class="s">${S.months[mk]?.locked ? "uzavřený měsíc" : "průběžný stav"}</div></div>
@@ -218,12 +218,33 @@ function gSheet(S, U, x) {
     <div class="seg stabs">${tabs.map(([k, l]) => `<button class="btn ${k === tab ? "pri" : ""}" data-act="stab" data-k="${k}">${l}</button>`).join("")}</div>
     <div class="sbody">${body}</div></div></div>`;
 }
+function defaultDay(days, today) {
+  const dates = [...days.keys()].sort(), started = (d) => [...(days.get(d)?.values() || [])].some((x) => gState(x) !== "pre");
+  return started(today) ? today : days.has(addDay(today, -1)) ? addDay(today, -1) : dates.find((d) => d >= today) || dates.at(-1);
+}
+function daySums(S, gs) {
+  const per = {}; let live = false;
+  for (const x of gs) { const st = gState(x); if (st === "pre") continue; if (st === "live") live = true; for (const e of ourIn(S, x, st)) per[e.owner] = (per[e.owner] || 0) + e.pts; }
+  return { sums: Object.entries(per).sort((a, b) => b[1] - a[1]), live };
+}
+// karta „Za noc“ na titulní straně (Tabulka)
+export function nightCard(S) {
+  const days = gamesByDay(S), today = nyDay(new Date().toISOString());
+  if (!days.size) return "";
+  const day = defaultDay(days, today), { sums, live } = daySums(S, [...days.get(day).values()]);
+  if (!sums.length) return "";
+  const lbl = day === today ? "Dnešní noc" : "Za noc";
+  const dt = new Date(day + "T12:00:00Z").toLocaleDateString("cs-CZ", { weekday: "short", day: "numeric", month: "numeric" });
+  const total = sums.reduce((t, [, p]) => t + p, 0);
+  return `<div class="panel night" data-act="gonight" data-k="${day}" role="button">
+    <div class="nhd"><b>${lbl}</b> <span class="tname">${dt}${live ? ' · <span class="live"><span class="ldot"></span> živě, průběžně</span>' : ""}</span><span class="nall">celkem +${total} ▸</span></div>
+    <div class="daysum">${sums.map(([o, p]) => `<span class="who2">${ownChip(S, o)} <b>+${p}</b></span>`).join("")}</div></div>`;
+}
 export function vDen(S, U) {
   const days = gamesByDay(S), today = nyDay(new Date().toISOString());
   const dates = [...days.keys()].sort();
   if (!dates.length) return `<div class="dayhead"><h2>Zápasy</h2></div><div class="panel empty">Zápasy se načtou při další synchronizaci.</div>`;
-  const started = (d) => [...(days.get(d)?.values() || [])].some((x) => gState(x) !== "pre");
-  let day = U.gday && days.has(U.gday) ? U.gday : started(today) ? today : days.has(addDay(today, -1)) ? addDay(today, -1) : dates.find((d) => d >= today) || dates.at(-1);
+  let day = U.gday && days.has(U.gday) ? U.gday : defaultDay(days, today);
   const lbl = (d) => d === today ? "Dnes" : d === addDay(today, -1) ? "Včera" : d === addDay(today, 1) ? "Zítra" : new Date(d + "T12:00:00Z").toLocaleDateString("cs-CZ", { weekday: "short", day: "numeric", month: "numeric" });
   const hasLive = (d) => [...(days.get(d)?.values() || [])].some((x) => gState(x) === "live");
   const strip = `<div class="dstrip">${dates.map((d) => `<button class="dch ${d === day ? "on" : ""}" data-act="gday" data-k="${d}">${lbl(d)}${hasLive(d) ? ' <span class="ldot"></span>' : ""}</button>`).join("")}</div>`;
@@ -232,9 +253,7 @@ export function vDen(S, U) {
   const main = gs.filter((x) => rank(x) < 2).sort((a, b) => rank(a) - rank(b) || a.start.localeCompare(b.start)), rest = gs.filter((x) => rank(x) === 2);
   const restOpen = U.gmore === day;
   // součet bodů dne po majitelích (odehrané + průběžně živé)
-  const per = {}; let anyLive = false;
-  for (const x of gs) { const st = gState(x); if (st === "pre") continue; if (st === "live") anyLive = true; for (const e of ourIn(S, x, st)) per[e.owner] = (per[e.owner] || 0) + e.pts; }
-  const sums = Object.entries(per).sort((a, b) => b[1] - a[1]);
+  const { sums, live: anyLive } = daySums(S, gs);
   const daysum = sums.length ? `<div class="daysum">${sums.map(([o, p]) => `<span class="who2">${ownChip(S, o)} <b>+${p}</b></span>`).join("")}${anyLive ? `<span class="tname">průběžně</span>` : ""}</div>` : "";
   const sheetX = U.sheet && [...days.values()].map((m) => m.get(+U.sheet) || m.get(U.sheet)).find(Boolean);
   return `<div class="dayhead"><h2>Zápasy</h2><span class="tname">${day === today || day === addDay(today, 1) ? "časy v našem čase" : "den podle času NHL"}</span></div>

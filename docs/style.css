@@ -399,3 +399,10 @@ nav .extra{display:contents}
 body.noscroll{overflow:hidden}
 @media (min-width:721px){.shov{align-items:center}.sheet{border-radius:18px;max-height:85vh}}
 .gpch b{font-weight:800}
+/* v1.54 karta Za noc na titulní straně */
+.night{cursor:pointer;padding:12px 14px;margin-bottom:12px}
+.night .nhd{display:flex;align-items:baseline;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.night .nhd b{font-family:var(--display);font-size:19px;text-transform:uppercase;letter-spacing:.02em}
+.night .nall{margin-left:auto;font-weight:700;font-size:14px;color:var(--muted)}
+.night .daysum{margin:0}
+.night .live{color:var(--red);font-weight:700}
