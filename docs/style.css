@@ -379,7 +379,7 @@ nav .extra{display:contents}
 .gprog{height:4px;background:var(--ice);border-radius:2px;margin:8px 0 2px;overflow:hidden}
 .gprog i{display:block;height:100%;background:var(--red);border-radius:2px}
 .pchs{display:flex;flex-wrap:wrap;gap:5px;margin-top:9px}
-.pch{font-size:12.5px;font-weight:700;padding:3px 9px;border-radius:99px;white-space:nowrap}
+.gpch{font-size:12.5px;font-weight:500;padding:3px 9px;border-radius:99px;white-space:nowrap}
 .gmore{display:block;width:100%;text-align:left;background:none;border:1px dashed var(--line);border-radius:12px;padding:11px 12px;color:var(--muted);font:600 14px var(--body);cursor:pointer;margin:4px 0 8px}
 .mini{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .gc.mini2{margin:0;padding:8px 10px} .gc.mini2 .gtr .ab{font-size:16px;width:38px} .gc.mini2 .gtr .scr{font-size:16px} .gc.mini2 .gst{min-width:0;font-size:12px} .gc.mini2 .tlogo{width:20px;height:20px}
@@ -398,3 +398,4 @@ nav .extra{display:contents}
 .sbody{padding-top:6px}
 body.noscroll{overflow:hidden}
 @media (min-width:721px){.shov{align-items:center}.sheet{border-radius:18px;max-height:85vh}}
+.gpch b{font-weight:800}

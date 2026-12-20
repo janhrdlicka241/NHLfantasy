@@ -174,7 +174,7 @@ function gCard(S, x, mini) {
   const win = st === "fin" ? (as > hs ? "a" : hs > as ? "h" : "") : "";
   const status = st === "live" ? `<span class="gst live"><span class="ldot"></span> ${esc(liveClock(x.lv))}</span>` : st === "fin" ? `<span class="gst">${finLabel(x)}</span>` : `<span class="gst">${fTime(new Date(x.start))}</span>`;
   const row = (t, sc, lose) => `<div class="gtr ${lose ? "lose" : ""}">${logo(t)}<b class="ab">${t}</b><span class="scr">${sc ?? ""}</span></div>`;
-  const chips = ours.map((e) => `<span class="pch" style="${chipStyle(S, e.owner)}">${esc(short(e.n))}${st !== "pre" ? ` ${e.pts ? "+" + e.pts : "0"}` : ""}</span>`).join("");
+  const chips = ours.map((e) => `<span class="gpch" style="${chipStyle(S, e.owner)}"><b>${esc(e.owner)}</b> · ${esc(short(e.n))}${st !== "pre" ? ` <b>${e.pts ? "+" + e.pts : "0"}</b>` : ""}</span>`).join("");
   return `<div class="gc ${st} ${mini ? "mini2" : ""}" data-act="gsheet" data-id="${x.id}" role="button">
     <div class="gcm"><div class="gteams">${row(x.away, as, win === "h")}${row(x.home, hs, win === "a")}</div>${status}</div>
     ${st === "live" ? `<div class="gprog"><i style="width:${Math.round(gProgress(x.lv) * 100)}%"></i></div>` : ""}
