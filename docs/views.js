@@ -231,9 +231,15 @@ export function vDen(S, U) {
   const rank = (x) => { const st = gState(x); return st === "live" ? 0 : ourIn(S, x, st).length ? 1 : 2; };
   const main = gs.filter((x) => rank(x) < 2).sort((a, b) => rank(a) - rank(b) || a.start.localeCompare(b.start)), rest = gs.filter((x) => rank(x) === 2);
   const restOpen = U.gmore === day;
+  // součet bodů dne po majitelích (odehrané + průběžně živé)
+  const per = {}; let anyLive = false;
+  for (const x of gs) { const st = gState(x); if (st === "pre") continue; if (st === "live") anyLive = true; for (const e of ourIn(S, x, st)) per[e.owner] = (per[e.owner] || 0) + e.pts; }
+  const sums = Object.entries(per).sort((a, b) => b[1] - a[1]);
+  const daysum = sums.length ? `<div class="daysum">${sums.map(([o, p]) => `<span class="who2">${ownChip(S, o)} <b>+${p}</b></span>`).join("")}${anyLive ? `<span class="tname">průběžně</span>` : ""}</div>` : "";
   const sheetX = U.sheet && [...days.values()].map((m) => m.get(+U.sheet) || m.get(U.sheet)).find(Boolean);
   return `<div class="dayhead"><h2>Zápasy</h2><span class="tname">${day === today || day === addDay(today, 1) ? "časy v našem čase" : "den podle času NHL"}</span></div>
   ${strip}
+  ${daysum}
   ${main.map((x) => gCard(S, x)).join("") || `<div class="panel empty">Tenhle den nikdo z nás nehraje.</div>`}
   ${rest.length ? `<button class="gmore" data-act="gmore" data-k="${day}">${restOpen ? "▾" : "▸"} ${plural(rest.length, "další zápas", "další zápasy", "dalších zápasů")} bez našich hráčů</button>
     ${restOpen ? `<div class="mini">${rest.map((x) => gCard(S, x, true)).join("")}</div>` : ""}` : ""}

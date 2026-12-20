@@ -1,8 +1,8 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getFirestore, doc, collection, onSnapshot, query, where, orderBy, limit, setDoc, addDoc, updateDoc, deleteDoc, serverTimestamp, Timestamp }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { firebaseConfig } from "./firebase-config.js?v=1.52";
-import * as V from "./views.js?v=1.52";
+import { firebaseConfig } from "./firebase-config.js?v=1.53";
+import * as V from "./views.js?v=1.53";
 
 const db = getFirestore(initializeApp(firebaseConfig));
 const iso = (v) => (v instanceof Timestamp ? v.toDate().toISOString() : v);
@@ -30,7 +30,7 @@ setInterval(() => { if (!S.league && document.visibilityState === "visible" && D
   else render(); } }, 4e3);
 setTimeout(() => { if (S.league) try { sessionStorage.removeItem("fnhl-reload"); } catch {} }, 20e3);
 one("config/league", "league"); one("public/pool", "pool"); one("public/upcoming", "upcoming"); one("public/results", "results"); one("meta/state", "meta"); one("public/standings", "standings"); one("public/form", "form"); one("public/lineups", "lineups"); one("bobovka/state", "bob"); one("public/news", "news"); map("bobovkaPaid", "bpaid");
-fetch("contracts.json?v=1.52").then((r) => r.json()).then((j) => { S.contracts = j.players || {}; render(); }).catch(() => {});
+fetch("contracts.json?v=1.53").then((r) => r.json()).then((j) => { S.contracts = j.players || {}; render(); }).catch(() => {});
 list(query(collection(db, "tips"), where("start", ">=", new Date(Date.now() - 4 * 864e5).toISOString())), "tips");
 map("rosters", "rosters"); map("rosterPicks", "rosterPicks"); map("months", "months");
 list(collection(db, "injuries"), "injuries"); // všechna – aktivní i ukončená (kvůli kontrole zápasů)
@@ -75,7 +75,7 @@ function draw() {
     : S.err ? `<div class="panel empty">Data se nepodařilo načíst (${V.esc(S.err)}). Zkus to za chvíli znovu.${again}</div>`
     : !loaded.has("league") ? `<div class="panel empty">Načítám data…${Date.now() - T0 > 8e3 ? `<div class="tname" style="margin-top:8px">Trvá to nějak dlouho – zkus stránku obnovit.</div>${again}` : ""}</div>`
     : `<div class="panel empty">Liga ještě není založená – spusť na GitHubu workflow „NHL data“ v režimu seed.</div>`;
-  // v1.52: při obnovení (živé výsledky každých 30 s) zachovat posun detailu a pásu dnů
+  // v1.53: při obnovení (živé výsledky každých 30 s) zachovat posun detailu a pásu dnů
   const sh = document.querySelector(".sheet"); if (sh) sh.scrollTop = sTop; document.body.classList.toggle("noscroll", !!sh);
   const ds = document.querySelector(".dstrip"); if (ds) { if (dsx != null && !U.gdayJump) ds.scrollLeft = dsx; else ds.querySelector(".on")?.scrollIntoView({ inline: "center", block: "nearest" }); U.gdayJump = false; }
   if (fid) { const n = document.getElementById(fid); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch {} } }
@@ -201,7 +201,7 @@ document.getElementById("pcardOv").addEventListener("click", (e) => {
   if (e.target.id === "pcardOv" || t?.dataset.act === "pclose") { U.card = null; render(); }
 });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && U.card) { U.card = null; render(); } else if (e.key === "Escape" && U.sheet) { U.sheet = null; render(); } });
-// v1.52: detail zápasu zespodu – zavření stažením dolů (za úchyt nebo hlavičku, nebo když je obsah nahoře)
+// v1.53: detail zápasu zespodu – zavření stažením dolů (za úchyt nebo hlavičku, nebo když je obsah nahoře)
 let sy = null;
 document.getElementById("view").addEventListener("touchstart", (e) => { const sh = e.target.closest(".sheet"); sy = sh && (e.target.closest(".sgrab,.shd") || sh.scrollTop <= 0) ? e.touches[0].clientY : null; }, { passive: true });
 document.getElementById("view").addEventListener("touchmove", (e) => { if (sy == null) return; const sh = e.target.closest(".sheet"); const dy = e.touches[0].clientY - sy; if (sh && dy > 0) sh.style.transform = `translateY(${dy}px)`; }, { passive: true });
